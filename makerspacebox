@@ -1,0 +1,122 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int IN1 = 5;
+const int IN2 = 6;
+const int IN3 = 7;
+const int IN4 = 8;
+
+const int sarkanPin = 9;
+const int zalsPin = 10;
+const int zilsPin = 11;
+
+const int pogaPin = 3;
+
+const int trigPin = 12;
+const int echoPin = 13;
+const int lightPin = A0;
+
+int gaismasSlieksnis = 300;
+bool robotsAktivizets = false;
+long duration;
+int distance;
+int gaisma;
+
+void setup() {
+lcd.init();
+lcd.backlight();
+
+pinMode(IN1, OUTPUT);
+pinMode(IN2, OUTPUT);
+pinMode(IN3, OUTPUT);
+pinMode(IN4, OUTPUT);
+
+pinMode(sarkanPin, OUTPUT);
+pinMode(zalsPin, OUTPUT);
+pinMode(zilsPin, OUTPUT);
+
+pinMode(pogaPin, INPUT_PULLUP);
+pinMode(trigPin, OUTPUT);
+pinMode(echoPin, INPUT);
+
+Serial.begin(9600);
+}
+
+void loop() {
+if (digitalRead(pogaPin) == LOW) {
+delay(50);
+if (digitalRead(pogaPin) == LOW) {
+robotsAktivizets = !robotsAktivizets;
+lcd.clear();
+while (digitalRead(pogaPin) == LOW);
+}
+}
+
+gaisma = analogRead(lightPin);
+
+if (robotsAktivizets) {
+int sarkanais = map(gaisma, 0, 1023, 0, 255);
+int zalais = map(gaisma, 0, 1023, 255, 0);
+
+analogWrite(sarkanPin, sarkanais);
+analogWrite(zalsPin, zalais);
+analogWrite(zilsPin, 0);
+
+digitalWrite(trigPin, LOW);
+delayMicroseconds(2);
+digitalWrite(trigPin, HIGH);
+delayMicroseconds(10);
+digitalWrite(trigPin, LOW);
+duration = pulseIn(echoPin, HIGH);
+distance = duration * 0.034 / 2;
+
+lcd.setCursor(0, 0);
+lcd.print("Gaisma: ");
+lcd.print(gaisma);
+lcd.print(" ");
+
+lcd.setCursor(0, 1);
+lcd.print("Att: ");
+lcd.print(distance);
+lcd.print("cm ");
+
+if (gaisma > gaismasSlieksnis) {
+apstadinatMotorus();
+}
+else if (distance > 0 && distance < 20) {
+digitalWrite(IN1, LOW);
+digitalWrite(IN2, HIGH);
+digitalWrite(IN3, LOW);
+digitalWrite(IN4, HIGH);
+}
+else {
+digitalWrite(IN1, HIGH);
+digitalWrite(IN2, LOW);
+digitalWrite(IN3, LOW);
+digitalWrite(IN4, HIGH);
+}
+}
+else {
+analogWrite(sarkanPin, 255);
+analogWrite(zalsPin, 0);
+analogWrite(zilsPin, 0);
+
+apstadinatMotorus();
+
+lcd.setCursor(0, 0);
+lcd.print("Robots apturets ");
+lcd.setCursor(0, 1);
+lcd.print("Nospied pogu! ");
+}
+
+delay(100);
+}
+
+void apstadinatMotorus() {
+digitalWrite(IN1, LOW);
+digitalWrite(IN2, LOW);
+digitalWrite(IN3, LOW);
+digitalWrite(IN4, LOW);
+}
